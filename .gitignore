@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+*.env
+credentials.env
+profile.json
+ledger.json
+*.sqlite
+*.db
+.cache/
