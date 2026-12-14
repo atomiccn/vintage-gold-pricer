@@ -1,84 +1,87 @@
-# Vintage Gold Pricer — 古董金币估价专家
+# Vintage Gold Pricer
 
-> **by Sawyer** · 面向世界近代机制金币（19–20 世纪欧美日俄澳等）的系统性搜索、验真与确定性估价 AI Agent Skill。
+> **by Sawyer** · An evidence-driven AI Agent Skill for systematic research, verification, and deterministic valuation of classic world milled gold coins (19th–20th century Europe, US Pre-1933, Japan Meiji/Taisho, Latin America, and British Commonwealth).
 
 <p align="center">
-  <strong>简体中文</strong> | <a href="./README.en.md">English</a>
+  <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 ---
 
-## 为什么做这个 Skill？
+## Why This Skill?
 
-通用大模型给古董金币（近代机制币）估价时，最容易踩 4 个坑：
-1. **把挂牌价当成交价**：把 MA-Shops / 币商零售挂价当公允价值，系统性买贵 15%–25%。
-2. **忽略拍行佣金与多币种汇兑**：混淆欧美拍行的落槌价（Hammer）与含佣成交价（Price Realized），漏算 18%–24% Buyer's Premium、购汇点差和代拍/转运成本。
-3. **直接照搬老成交，忽视金价巨幅波动**：直接拿 1–2 年前的拍卖成交价做参考，或者粗暴地按“纯比率法”等比放大，导致金价大涨期严重高估（忽视业内公认的**溢价压缩 Premium Compression**）。
-4. **心算算错克重、含金量与出价上限**：总重、成色（90% / 91.67% / 98.6%）、金衡盎司（31.1035g）与拍前最高落槌价反推全靠模型心算，极易出错。
+General-purpose LLMs routinely make four expensive mistakes when pricing vintage milled gold coins:
+1. **Confusing Asking Prices with Realized Prices**: Treating MA-Shops or dealer retail listings as fair market value, systematically overpaying by 15%–25%.
+2. **Missing Auction Fees & Multi-Currency FX**: Mixing up European hammer prices vs. US prices realized (which already include 20%–24% Buyer's Premium), and ignoring FX spreads, shipping, or cross-border intermediary costs.
+3. **Ignoring Gold Spot Shifts & Premium Compression**: Copy-pasting 1–2 year old auction results directly, or naively scaling old prices by a flat percentage over today's spot gold—which severely overvalues semi-numismatic coins during gold bull runs.
+4. **Mental Math Errors**: Miscalculating actual gold weight (AGW), troy ounce conversions (`31.1034768 g/oz`), and reverse maximum hammer bids before an auction.
 
-**Vintage Gold Pricer** 用 **“标准 6 步钱币学 SOP + 零依赖 Python 确定性算账引擎 + 三层分段混合模型 + 外部权威接口联动”** 一次解决上述痛点。
-
----
-
-## 核心特性
-
-- **实时与历史金价 / 多币种汇率引擎**（免 API Key，零第三方 Python 依赖）
-  - 实时抓取国际现货金价（XAU/USD）与 9 种主流货币对 CNY 汇率（USD / EUR / GBP / CHF / JPY / AUD / CAD / HKD / SGD），支持自定义购汇点差。
-  - **历史成交自动对齐**：输入任意历史成交日期（如 `2024-06-15`），自动拉取成交当日的历史金价与历史汇率，剥离历史行情噪音。
-- **业内三层分段混合估价模型（Tiered Valuation Model）**
-  - 自动在历史成交原币下计算历史溢价率 $r_0 = \frac{P_0 - M_0}{M_0}$，并按层级精准修正：
-    - **T1 近金价流通档**（$r_0 \le 15\%$）：普品索维林、公鸡、重铸杜卡特等 → 比率法 + 金价波动弹性修正。
-    - **T2 半收藏/评级主力档**（$15\% < r_0 \le 100\%$）：MS62–MS64 评级机制金币 → **今日熔值 + 衰减型绝对溢价**（模拟金价大涨时的溢价压缩，避免纯比率法虚高）。
-    - **T3 纯收藏/稀缺档**（$r_0 > 100\%$）：稀缺年份/高分 MS65+/Proof → 脱钩金价，近端实拍主导，熔值仅作下限安全垫。
-- **正向落地成本 & 拍前反向定红线**
-  - 内置 16 家海内外主流拍行/平台默认佣金预设（HA、SBP、Künker、SINCONA、NAC、Leu、Spink、Noonans、Baldwin's、Biddr、Sixbid、Taisei、MA-Shops、VCoins、eBay、国内现货）。
-  - **正向算账（`landed`）**：落槌价/标价 + BP + 运费 → 汇率折算 → 可选自定义渠道附加费 → 最终到手总价、每克纯金单价与溢价率。
-  - **反向出价（`max-bid`）**：输入你的心里最高到手价，直接反推出海外拍行的**最高安全落槌出价**与 90%–110% 阶梯出价表。
-- **内置高密度钱币学知识库**
-  - 近 30 种高频世界近代机制金币精确参数（总重、成色、AGW）与重铸版（Restrike）避坑清单（1915 奥匈杜卡特/克朗、1907–1914 法国公鸡、1935 LB 瑞士少女、1947 墨西哥 50 比索等）。
-  - 评级跳级断点、PCGS/NGC/CAC/裸币横向价差、Details 瑕疵留存折价法则与高仿高危红旗清单。
-- **外部数据积木无缝集成 + 优雅降级**
-  - 支持接入 `pp-pcgs`（PCGS 证书验真 + Pop + 官方 APR）、`pp-numista`（全球目录规格与各年份发行量）、`pp-ebay`（90 天 IQR 去极值成交统计）。
-  - 即使不安装 Go 或不配任何 API Key，核心估价流程依然 100% 开箱即用。
-- **个人估价与收藏台账（`ledger.py`）**：一键记录看过的币、公允区间与买入成本，纯本地存储。
+**Vintage Gold Pricer** combines a **standardized 6-step numismatic workflow**, **zero-dependency Python deterministic calculators**, an **industry-standard 3-tier hybrid valuation model**, and **optional live API connectors (PCGS / Numista / eBay)** into one clean, portable Agent Skill.
 
 ---
 
-## 快速安装
+## Key Features
 
-### 方式一：通过 `skills` CLI 一键安装（推荐，支持 Antigravity / Claude Code / Codex / Cursor 等）
+- **Live & Historical Gold Spot + Multi-Currency FX Engine** (zero API keys, Python stdlib only)
+  - Fetches live XAU/USD spot gold and 9 major currency pairs (`USD / EUR / GBP / CHF / JPY / AUD / CAD / HKD / SGD` against `CNY`) with configurable FX spread and 15-minute local caching.
+  - **Historical Spot & FX Alignment**: Pass any historical auction date (e.g., `2024-06-15`) to automatically retrieve the exact historical gold price and exchange rate on that date.
+- **3-Tier Hybrid Valuation Model (Industry Best Practice)**
+  - Computes the historical percentage premium $r_0 = \frac{P_0 - M_0}{M_0}$ in the **original sale currency** to separate metal moves from currency noise, then automatically routes the coin into one of three tiers:
+    - **Tier 1 — Bullion-Driven** ($r_0 \le 15\%$): Common-date Sovereigns, Roosters, 1915 Austrian Restrikes → Percentage-based adjustment with mild elasticity compression during spot rallies.
+    - **Tier 2 — Semi-Numismatic Core** ($15\% < r_0 \le 100\%$): Certified MS62–MS64 classic world gold → **Live Melt Floor + Damped Absolute Premium** ($\lambda \in [0.70, 1.0]$), accurately reflecting real-world *Premium Compression* when gold surges.
+    - **Tier 3 — Numismatic / Rare** ($r_0 > 100\%$): Key dates, MS65+, Proof, major rarities → Decoupled from daily spot gold; anchored on recent realized comps with live melt as a downside floor.
+- **Forward Landed Cost & Reverse Max-Bid Calculator**
+  - Built-in presets for 16 major auction houses & marketplaces (`Heritage`, `Stack's Bowers`, `Künker`, `SINCONA`, `NAC`, `Leu`, `Spink`, `Noonans`, `Baldwin's`, `Biddr`, `Sixbid`, `Taisei`, `MA-Shops`, `VCoins`, `eBay`, and domestic retail).
+  - **Forward (`landed`)**: Hammer/asking price + Buyer's Premium + shipping → FX conversion → optional custom forwarding/intermediary fees → final landed cost, cost per fine gram, and premium over melt.
+  - **Reverse (`max-bid`)**: Enter your maximum target landed budget and instantly compute your **exact safe maximum hammer bid** in the auction's native currency, plus a 90%–110% bid ladder.
+- **Built-In Curated Numismatic Reference Library**
+  - Exact gross weight, fineness, and AGW specifications for ~30 high-frequency classic world gold series—plus **Official Restrike alerts** (1915 Austrian Ducats/Coronas, 1907–1914 French Rooster Pinay restrikes, 1935 LB Swiss Vreneli, 1947 Mexican 50 Pesos).
+  - Condition jump thresholds (AU58 sweet spot, MS63–MS65+ cliffs), PCGS vs. NGC vs. Raw spreads, CAC premiums, **Details-grade premium retention ratios**, and high-counterfeit red flags (US Incuse Indians, German Hausmann counterfeits, etc.).
+- **Pluggable External Connectors with Graceful Fallback**
+  - Seamlessly integrates with `pp-pcgs` (cert lookup, Pop reports, official APR), `pp-numista` (catalog specs & mintages), and `pp-ebay` (90-day IQR-trimmed sold comps).
+  - Works 100% out of the box with **zero API keys and no Go toolchain required**.
+- **Personal Valuation & Collection Ledger (`ledger.py`)**: Local JSON tracking for researched coins, watchlists, and purchase costs.
+
+---
+
+## Installation
+
+### Option 1: One-Line Install via `skills` CLI (Recommended)
+
+Works across Antigravity, Claude Code, Codex, Cursor, and other Agent Skills-compatible tools:
 
 ```bash
 npx skills add atomiccn/vintage-gold-pricer
 ```
 
-### 方式二：手动克隆安装
+### Option 2: Manual Git Clone
 
 ```bash
 git clone https://github.com/atomiccn/vintage-gold-pricer.git
 ln -s "$(pwd)/vintage-gold-pricer/skills/vintage-gold-pricer" ~/.agents/skills/vintage-gold-pricer
-# 如果使用 Claude Code，也可同步软链到 ~/.claude/skills/vintage-gold-pricer
+# Optional for Claude Code:
+# ln -s "$(pwd)/vintage-gold-pricer/skills/vintage-gold-pricer" ~/.claude/skills/vintage-gold-pricer
 ```
 
-安装完成后，在支持 Agent Skill 的对话中直接提问即可自动触发，支持**文字、拍卖链接、裸币或评级盒照片**全形态输入：
-- “帮我估一下 1911 法国 20 法郎公鸡 PCGS MS64 值多少钱？”
-- “这枚 1898 英国索维林在 Künker 拍行我想控制在 ¥7,200 到手，最高能出多少欧元落槌？”
-- 直接发送一张评级盒照片或 Heritage / Sixbid / MA-Shops 链接。
+Once installed, ask your agent naturally using **text, auction URLs, or coin/slab photos**:
+- *"What's a fair price for a 1911 France 20 Francs Rooster in PCGS MS64?"*
+- *"If my target landed budget is ¥7,200, what is my max hammer bid in EUR at Künker?"*
+- Drop a slab photo or a Heritage / Sixbid / MA-Shops lot URL directly into the chat.
 
 ---
 
-## 自定义你的个人渠道费率（`profile.json`）
+## Customizing Your Own Channel Fees (`profile.json`)
 
-为了保护隐私并适配不同藏家的代拍/转运/清关渠道，公开版默认**不加任何私人渠道费（`0% + ¥0`）**，仅含 `+0.5%` 购汇点差。
+Out of the box, `vintage-gold-pricer` applies **zero extra intermediary fees (`0% + ¥0`)** and a default `+0.5%` FX conversion spread.
 
-如果你有固定的海外代拍/清关费率，只需复制模板到你本机的私有配置目录（绝不影响仓库）：
+If you use a cross-border bidding agent, freight forwarder, or customs channel with fixed percentage/per-coin fees, keep those settings private on your own machine by copying `profile.example.json`:
 
 ```bash
 mkdir -p ~/.config/vintage-gold-pricer
 cp profile.example.json ~/.config/vintage-gold-pricer/profile.json
 ```
 
-编辑 `~/.config/vintage-gold-pricer/profile.json`：
+Edit `~/.config/vintage-gold-pricer/profile.json`:
 
 ```json
 {
@@ -88,27 +91,27 @@ cp profile.example.json ~/.config/vintage-gold-pricer/profile.json
 }
 ```
 
-- `fx_spread`：购汇点差比例（如 `0.005` 表示在实时中间价基础上 `+0.5%`）
-- `channel_fee_rate`：海外结算账单总额的比例附加费（如代拍/保险/清关按总价收 3%，则填 `0.03`）
-- `channel_fixed_cny`：按枚收取的固定附加费（人民币，如单枚运费/杂费填相应金额）
+- `fx_spread`: Bank/payment FX markup over mid-market rate (e.g., `0.005` = +0.5%).
+- `channel_fee_rate`: Percentage intermediary/customs fee on the overseas invoice total (e.g., `0.03` = 3%).
+- `channel_fixed_cny`: Flat per-coin handling/shipping surcharge in CNY.
 
-`coin_calc.py` 每次运行会自动加载该文件；也可以随时在命令行用 `--channel-fee-rate`、`--channel-fixed-cny` 或 `--no-profile` 临时覆盖。
+`coin_calc.py` automatically loads this file when present, and you can override any field per command with `--channel-fee-rate`, `--channel-fixed-cny`, or `--no-profile`.
 
 ---
 
-## 可选：接入 PCGS / Numista / eBay 外部数据源
+## Optional: Connecting PCGS, Numista & eBay APIs
 
-本 Skill 零 API Key 即可完整运行；若希望启用一键 PCGS 验真查 Pop 和 Numista 全年份发行量查询，可创建本地凭证文件 `~/.config/vintage-gold-pricer/credentials.env`（`chmod 600`）：
+No API keys are required to start. To unlock direct PCGS cert verification / Pop data and Numista catalog lookups (without needing Go), create `~/.config/vintage-gold-pricer/credentials.env` (`chmod 600`):
 
 ```bash
-# 免费申请（2,000 次/月）：https://en.numista.com/api/index.php
+# Free tier (2,000 calls/month): https://en.numista.com/api/index.php
 NUMISTA_API_KEY="your_numista_api_key"
 
-# 免费申请（1,000 次/天）：https://www.pcgs.com/publicapi
+# Free tier (1,000 calls/day): https://www.pcgs.com/publicapi
 PCGS_API_TOKEN="your_pcgs_access_token"
 ```
 
-如需进一步启用 [Printing Press](https://printingpress.dev) 原生 Go CLI（含 `ebay-pp-cli` 90 天已成交统计）：
+If you also want the full [Printing Press](https://printingpress.dev) Go CLIs (including `ebay-pp-cli` 90-day IQR-trimmed sold comps):
 
 ```bash
 npx -y @mvanhorn/printing-press-library install pcgs numista ebay --cli-only
@@ -116,55 +119,55 @@ npx -y @mvanhorn/printing-press-library install pcgs numista ebay --cli-only
 
 ---
 
-## 命令行独立用法示例
+## Standalone CLI Examples
 
-`scripts/` 下的所有脚本均可脱离 Agent 独立在终端调用（仅需 Python 3.9+ 标准库）：
+Every script under `scripts/` works directly from the terminal using Python 3.9+ standard library only:
 
 ```bash
-# 1. 查看实时国际金价与 9 大币种汇率
+# 1. Live spot gold & 9-currency FX snapshot
 python3 skills/vintage-gold-pricer/scripts/market_data.py --pretty
 
-# 2. 计算实时熔金底价（例：法国 20 法郎公鸡 6.4516g × 90%）
+# 2. Live melt floor (e.g. France 20 Francs Rooster: 6.4516g @ 90% fine)
 python3 skills/vintage-gold-pricer/scripts/coin_calc.py melt --gross-weight 6.4516 --fineness 0.900
 
-# 3. 正向算账：德国 Künker 拍行 €700 落槌 + €30 运费 → 最终到手成本与溢价率
+# 3. Forward landed cost: Künker €700 hammer + €30 shipping
 python3 skills/vintage-gold-pricer/scripts/coin_calc.py landed --house kunker --price 700 --shipping 30 --agw-grams 5.8064
 
-# 4. 反向拍前定红线：目标到手 ¥6,500，倒推 Heritage Auctions 最高安全落槌出价
+# 4. Reverse max hammer bid at Heritage Auctions for a ¥6,500 target budget
 python3 skills/vintage-gold-pricer/scripts/coin_calc.py max-bid --house ha --target-cny 6500 --shipping 25
 
-# 5. 三层分段模型历史成交双修正（自动查成交当日金价与汇率）
+# 5. 3-tier historical comp adjustment (auto-fetches historical gold & FX for 2024-06-15)
 python3 skills/vintage-gold-pricer/scripts/coin_calc.py adjust-comp \
   --comp-price 660 --comp-currency USD --comp-date 2024-06-15 --agw-grams 5.8064
 ```
 
 ---
 
-## 目录结构
+## Repository Layout
 
 ```text
 vintage-gold-pricer/
-├── README.md                          # 简体中文说明
-├── README.en.md                       # English documentation
-├── LICENSE                            # MIT License
-├── profile.example.json               # 个人渠道费率配置模板
+├── README.md                               # English documentation (default)
+├── README.zh-CN.md                         # 简体中文说明
+├── LICENSE                                 # MIT License
+├── profile.example.json                    # Template for personal channel fee profile
 └── skills/
     └── vintage-gold-pricer/
-        ├── SKILL.md                   # 主控工作流（6步SOP + 决策报告模板）
+        ├── SKILL.md                        # Core 6-step valuation SOP & output template
         ├── scripts/
-        │   ├── market_data.py         # 实时/历史金价与多币种汇率抓取
-        │   ├── coin_calc.py           # 熔值/正向落地/反向出价/三层分段修正引擎
-        │   ├── connectors.py          # PCGS / Numista / eBay 统一连接器
-        │   └── ledger.py              # 本地个人估价与收藏台账
+        │   ├── market_data.py              # Live & historical gold spot + multi-FX fetcher
+        │   ├── coin_calc.py                # Melt, landed cost, reverse max-bid, 3-tier model
+        │   ├── connectors.py               # Unified PCGS / Numista / eBay connector
+        │   └── ledger.py                   # Local personal valuation & collection ledger
         └── references/
-            ├── coin_specs.md          # 世界近代机制金币规格与重铸版避坑库
-            ├── auction_houses.md      # 国内外拍行默认BP费率与多语种搜索模板
-            └── grading_and_adjustments.md  # 评级断点、Details折价与高仿红旗清单
+            ├── coin_specs.md               # Classic world gold specs & restrike alerts
+            ├── auction_houses.md           # Auction house BP presets & search templates
+            └── grading_and_adjustments.md  # Grade cliffs, Details discounts & red flags
 ```
 
 ---
 
-## 免责声明与协议
+## Disclaimer & License
 
-- 本工具输出的估价区间与出价建议仅基于公开历史成交数据与数学模型测算，**不构成投资建议或真伪担保**。高价值稀缺品种建议以权威评级机构（PCGS / NGC）及正规公开拍卖行核验为准。
-- 开源协议：[MIT License](./LICENSE) — Copyright (c) 2026 **Sawyer**
+- Valuations and bid ceilings generated by this skill are based on public historical data and quantitative models for **informational purposes only**. They do not constitute financial advice or authenticity guarantees. Always verify high-value coins through established third-party grading services (PCGS / NGC) and reputable auction houses.
+- Licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 **Sawyer**.
